@@ -1,0 +1,5 @@
+# JitPack compila con un JDK viejo por omisión y la librería exige 17.
+jdk:
+  - openjdk17
+install:
+  - ./gradlew publishToMavenLocal -x test
