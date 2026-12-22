@@ -73,6 +73,12 @@ private fun qasmLine(gate: Gate, qreg: String): String {
     throw UnsupportedInQASM(gate.kind)
 }
 
+private fun qasmLines(gate: Gate, qreg: String): List<String> {
+    val parts = gate.expandForQasm()
+    return if (parts.size == 1) listOf(qasmLine(gate, qreg))
+    else parts.flatMap { qasmLines(it, qreg) }
+}
+
 /** Exporta el circuito a OpenQASM 2.0. */
 fun toOpenQasm(circuit: QuantumCircuit, qreg: String = "q", creg: String = "c"): String {
     val lines = mutableListOf(
@@ -80,7 +86,7 @@ fun toOpenQasm(circuit: QuantumCircuit, qreg: String = "q", creg: String = "c"):
         "qreg $qreg[${circuit.qubitCount}];",
     )
     if (circuit.clbitCount > 0) lines.add("creg $creg[${circuit.clbitCount}];")
-    for (placed in circuit.placedGates) lines.add(qasmLine(placed.gate, qreg))
+    for (placed in circuit.placedGates) lines.addAll(qasmLines(placed.gate, qreg))
     for (m in circuit.measurements) {
         for ((qubit, bit) in m.qubits.zip(m.classicalBits)) {
             lines.add("measure $qreg[$qubit] -> $creg[$bit];")

@@ -3,7 +3,7 @@ package harmoniq
 import java.util.Locale
 
 /** Versión de la librería, la misma que publica el paquete. */
-const val LIBRARY_VERSION = "1.0.0"
+const val LIBRARY_VERSION = "1.1.0"
 
 data class Check(
     val name: String,

@@ -7,6 +7,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.nio.charset.StandardCharsets
 import java.time.Duration
+import java.util.UUID
 import kotlin.math.max
 
 const val DEFAULT_BASE_URL = "https://api-planq.dev.com.pro"
@@ -87,6 +88,9 @@ fun simulationBody(circuit: QuantumCircuit, options: RunOptions): Map<String, An
     return body
 }
 
+/** La API exige identificar cada compuerta colocada. */
+private fun placementId(): String = UUID.randomUUID().toString()
+
 /** Formato de persistencia del compositor (snake_case). */
 fun circuitCreateBody(
     circuit: QuantumCircuit, name: String,
@@ -97,7 +101,9 @@ fun circuitCreateBody(
         val qubits = linkedMapOf<String, Any?>("targets" to placed.gate.targets)
         if (placed.gate.controls.isNotEmpty()) qubits["controls"] = placed.gate.controls
         val entry = linkedMapOf<String, Any?>(
-            "type" to placed.gate.kind.id,
+            "id" to placementId(),
+            "gate_id" to placementId(),
+            "type" to placed.gate.platformName,
             "column" to placed.column,
             "row" to placed.row,
             "qubits" to qubits,
@@ -117,6 +123,7 @@ fun circuitCreateBody(
     for (m in circuit.measurements) {
         for (qubit in m.qubits) {
             gates.add(linkedMapOf(
+                "id" to placementId(), "gate_id" to placementId(),
                 "type" to "measure", "column" to column, "row" to qubit,
                 "qubits" to linkedMapOf("targets" to listOf(qubit)),
             ))
@@ -143,7 +150,7 @@ fun circuitFromStored(payload: Map<*, *>): QuantumCircuit {
     val measured = mutableListOf<Int>()
     for (raw in gates) {
         val entry = raw as? Map<*, *> ?: throw MissingCircuitData()
-        val kind = GateKind.fromId(entry["type"] as? String ?: "")
+        val kind = GateKind.fromPlatformName(entry["type"] as? String ?: "")
             ?: throw MissingCircuitData()
         val config = entry["qubits"] as? Map<*, *> ?: emptyMap<String, Any?>()
         val targets = (config["targets"] as? List<*>)?.map { (it as Number).toInt() } ?: emptyList()
@@ -190,6 +197,11 @@ class HarmoniQClient(
 ) {
     private val http: HttpClient = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(30))
+        // Sin TLS, el salto a HTTP/2 por cabecera lo rechazan servidores como uvicorn.
+        .version(
+            if (backend.baseUrl.startsWith("http://")) HttpClient.Version.HTTP_1_1
+            else HttpClient.Version.HTTP_2
+        )
         .build()
 
     // --- HTTP -----------------------------------------------------------------

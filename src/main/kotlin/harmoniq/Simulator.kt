@@ -321,8 +321,7 @@ class LocalSimulator(val seed: Int? = null) {
         val im = DoubleArray(size)
         re[0] = 1.0
 
-        for (placed in circuit.placedGates) {
-            val gate = placed.gate
+        for (gate in circuit.placedGates.flatMap { it.gate.expand() }) {
             when {
                 skip(gate.kind) -> {}
                 gate.kind == GateKind.RESET -> resetState(re, im, n, gate.targets[0])
@@ -532,31 +531,35 @@ class LocalSimulator(val seed: Int? = null) {
                 resetDensity(re, im, n, gate.targets[0])
                 continue
             }
-            when {
-                gate.kind == GateKind.SWAP ->
-                    swapDensity(re, im, n, gate.targets[0], gate.targets[1])
-                gate.kind == GateKind.RZZ ->
-                    rzzDensity(re, im, n, gate.targets[0], gate.targets[1], gate.angle!!)
-                gate.kind == GateKind.RXX -> {
-                    val a = gate.targets[0]
-                    val b = gate.targets[1]
-                    applyDensity(re, im, GATE_H, n, a)
-                    applyDensity(re, im, GATE_H, n, b)
-                    rzzDensity(re, im, n, a, b, gate.angle!!)
-                    applyDensity(re, im, GATE_H, n, a)
-                    applyDensity(re, im, GATE_H, n, b)
-                }
-                gate.kind == GateKind.CX || gate.kind == GateKind.CCX ->
-                    applyDensity(re, im, GATE_X, n, gate.targets[0], gate.controls)
-                else -> {
-                    val m = gateMatrix(gate) ?: throw UnsupportedInSimulator(gate.kind)
-                    applyDensity(re, im, m, n, gate.targets[0], gate.controls)
-                }
-            }
+            for (part in gate.expand()) gateDensity(re, im, n, part)
             val touched = gate.qubits
             if (touched.isNotEmpty()) applyNoise(re, im, n, noise, touched, touched.size >= 2)
         }
         return re to im
+    }
+
+    private fun gateDensity(re: DoubleArray, im: DoubleArray, n: Int, gate: Gate) {
+        when {
+            gate.kind == GateKind.SWAP ->
+                swapDensity(re, im, n, gate.targets[0], gate.targets[1])
+            gate.kind == GateKind.RZZ ->
+                rzzDensity(re, im, n, gate.targets[0], gate.targets[1], gate.angle!!)
+            gate.kind == GateKind.RXX -> {
+                val a = gate.targets[0]
+                val b = gate.targets[1]
+                applyDensity(re, im, GATE_H, n, a)
+                applyDensity(re, im, GATE_H, n, b)
+                rzzDensity(re, im, n, a, b, gate.angle!!)
+                applyDensity(re, im, GATE_H, n, a)
+                applyDensity(re, im, GATE_H, n, b)
+            }
+            gate.kind == GateKind.CX || gate.kind == GateKind.CCX ->
+                applyDensity(re, im, GATE_X, n, gate.targets[0], gate.controls)
+            else -> {
+                val m = gateMatrix(gate) ?: throw UnsupportedInSimulator(gate.kind)
+                applyDensity(re, im, m, n, gate.targets[0], gate.controls)
+            }
+        }
     }
 
     // --- Muestreo ------------------------------------------------------------------

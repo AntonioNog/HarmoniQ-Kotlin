@@ -27,10 +27,18 @@ Kotlin.
 ## Instalación
 
 ```kotlin
+repositories {
+    mavenCentral()
+    maven("https://jitpack.io")
+}
+
 dependencies {
-    implementation("pro.dev.planq:harmoniq:1.0.0")
+    implementation("com.github.AntonioNog:HarmoniQ-Kotlin:1.1.0")
 }
 ```
+
+Para trabajar sobre una copia local, `./gradlew publishToMavenLocal` la publica en
+tu máquina como `pro.dev.planq:harmoniq:1.1.0`.
 
 Requiere JDK 17 o posterior. En Android, `minSdk 26`.
 
@@ -50,6 +58,33 @@ println(resultado.counts.histogram())
 ```
 
 Nada de lo anterior toca la red.
+
+## El código del compositor
+
+Lo que la plataforma escribe en el panel de código corre tal cual con esta
+librería:
+
+```kotlin
+import harmoniq.HarmoniQ
+import kotlin.math.PI
+
+fun main() {
+    HarmoniQ.configure(apiKey = "qk_live_…")
+
+    val circuit = HarmoniQ.Circuit(qubits = 2, bits = 2)
+    circuit.h(0)
+    circuit.crx(0, 1, PI / 2)
+    circuit.measure(0, 0)
+    circuit.measure(1, 1)
+
+    val result = HarmoniQ.execute.circuit(circuit, shots = 1024, computer = "Hopper")
+    println(result.counts.histogram())
+}
+```
+
+La API key también se toma de la variable de entorno `HARMONIQ_API_KEY` si no
+llamas a `configure`. Las computadoras son Hopper, Hermann y Harriet. Las llamadas a la red
+bloquean: en Android van fuera del hilo principal.
 
 ## Circuitos
 
@@ -76,9 +111,12 @@ q2 ├──RX/4───────────X──┤
 meas: 0,1,2
 ```
 
-El vocabulario son las mismas 31 compuertas de los otros puertos:
-`id x y z h s t sdg tdg sx sxdg rx ry rz p u cx swap rxx rzz cxx rccx rc3x
-cmult barrier reset measure control if phase_disk q`.
+El vocabulario son las mismas 35 compuertas de los otros puertos:
+`id x y z h s t sdg tdg sx sxdg rx ry rz p u cx swap rxx ryy rzz rzx iswap
+ecr cxx rccx rc3x cmult barrier reset measure control if phase_disk q`.
+
+Las controladas tienen método propio y viajan como su compuerta base con
+controles: `cy cz ch csx cp crx cry crz ccz cswap`.
 
 Hay circuitos armados: `QuantumCircuit.bell()`, `ghz(n)`, `uniform(n)`,
 `qft(n)`, `rotation(theta)`.
@@ -162,7 +200,7 @@ println(diagnose(cliente).report)
 ```
 
 ```
-┌─ Diagnóstico de HarmoniQ 1.0.0
+┌─ Diagnóstico de HarmoniQ 1.1.0
 │  backend      PlanQ (https://api-planq.dev.com.pro)
 │  credencial   apiKey(hq_abc123def…)
 ├─
@@ -231,7 +269,7 @@ Es una salida de ida, para llevar un circuito a otras herramientas.
 ./gradlew test
 ```
 
-135 pruebas: circuitos, conteos, registro, ruido, simulador, formato de red y
+142 pruebas: circuitos, conteos, registro, ruido, simulador, formato de red y
 HQC, con regresión del caso `clbits 0`.
 
 El contraste entre puertos vive fuera de la suite y se corre a mano:
@@ -239,6 +277,23 @@ los diagramas ASCII y los 50 000 ángulos de prueba salen idénticos a los de
 Python, los ocho circuitos del corpus escriben el mismo `.hqc` y `.hqcj` byte
 por byte, los cuerpos de petición coinciden con los de Python carácter por
 carácter, y los conteos coinciden con los de JavaScript y C++ con semilla 42.
+
+## Novedades de la 1.1.0
+
+- **Quince compuertas con método propio**: `cy ch csx crx cry crz ccz cswap ryy
+  rzx iswap ecr rccx rc3x`, y `cp` como nombre corto de `cphase`. El simulador
+  las aplica exactas, con y sin ruido.
+- **Guardar en la plataforma ya funciona**: la API exige un identificador por
+  compuerta y la 1.0.0 no lo enviaba.
+- **Se leen los circuitos del compositor con compuertas nuevas**, que la 1.0.0
+  rechazaba (`cz`, `cswap`, `iswap`…).
+- **`execute.circuit` y `configure`**: el código que escribe el compositor.
+- **`HarmoniQ`**: el objeto de entrada, con `connect`, `signIn` y `local`, que los
+  otros lenguajes ya tenían.
+- **OpenQASM** descompone lo que `qelib1.inc` no trae en vez de fallar.
+
+Nada de lo anterior cambia: un programa escrito para la 1.0.0 corre igual. Al
+revés, un archivo HQC con `ryy`, `rzx`, `iswap` o `ecr` necesita la 1.1.0.
 
 ## Límites, sin adornos
 

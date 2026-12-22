@@ -45,7 +45,8 @@ class MissingCircuitData : CircuitException(
 // --- Red y credenciales ------------------------------------------------------
 
 class MissingCredential : HarmoniQException(
-    "Falta credencial: usa HarmoniQ.connect(apiKey = ...) o HarmoniQ.signIn(...)"
+    "Falta credencial: usa HarmoniQ.configure(apiKey = ...), la variable HARMONIQ_API_KEY, " +
+        "HarmoniQ.connect(apiKey = ...) o HarmoniQ.signIn(...)"
 )
 
 class InvalidAPIKey : HarmoniQException(
@@ -101,7 +102,8 @@ fun hintFor(error: Throwable): String = when (error) {
     is ServerError -> "fallo del servidor, reintentable"
     is TransportException -> "revisa la conexión y la URL base"
     is DecodingException -> "la respuesta cambió de forma; avisa al equipo de backend"
-    is MissingCredential -> "usa HarmoniQ.connect(apiKey = ...) o HarmoniQ.signIn(...)"
+    is MissingCredential -> "usa HarmoniQ.configure(apiKey = ...), la variable HARMONIQ_API_KEY, " +
+        "HarmoniQ.connect(apiKey = ...) o HarmoniQ.signIn(...)"
     is CircuitException -> "corrige el circuito antes de enviarlo"
     else -> "revisa el detalle del error"
 }

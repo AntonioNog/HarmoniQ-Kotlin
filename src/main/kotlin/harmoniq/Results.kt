@@ -7,6 +7,13 @@ object Service {
     const val OPPORTUNITY = "Opportunity"
 }
 
+/** Computadoras de PlanQ, para `HarmoniQ.execute.circuit(c, computer = Computer.HOPPER)`. */
+object Computer {
+    const val HOPPER = "Hopper"
+    const val HERMANN = "Hermann"
+    const val HARRIET = "Harriet"
+}
+
 /** Parámetros de una ejecución. Los valores por omisión sirven casi siempre. */
 data class RunOptions(
     var shots: Int = 1024,

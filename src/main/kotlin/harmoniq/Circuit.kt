@@ -79,6 +79,8 @@ class QuantumCircuit(
     // --- Un cúbit ------------------------------------------------------------
 
     fun i(q: Int) = apply(GateKind.I, listOf(q))
+    /** Identidad, con el nombre que usa el compositor. */
+    fun id(q: Int) = i(q)
     fun x(q: Int) = apply(GateKind.X, listOf(q))
     fun y(q: Int) = apply(GateKind.Y, listOf(q))
     fun z(q: Int) = apply(GateKind.Z, listOf(q))
@@ -94,6 +96,9 @@ class QuantumCircuit(
     fun ry(q: Int, theta: Double) = apply(GateKind.RY, listOf(q), angles = listOf(theta))
     fun rz(q: Int, theta: Double) = apply(GateKind.RZ, listOf(q), angles = listOf(theta))
     fun phase(q: Int, lam: Double) = apply(GateKind.P, listOf(q), angles = listOf(lam))
+
+    /** Nombre corto de `phase`. */
+    fun p(q: Int, lam: Double) = phase(q, lam)
 
     fun u(q: Int, theta: Double, phi: Double, lam: Double) =
         apply(GateKind.U, listOf(q), angles = listOf(theta, phi, lam))
@@ -125,6 +130,63 @@ class QuantumCircuit(
 
     fun cphase(control: Int, target: Int, lam: Double) =
         apply(GateKind.P, listOf(target), controls = listOf(control), angles = listOf(lam))
+
+    /** Nombre corto de `cphase`. */
+    fun cp(control: Int, target: Int, lam: Double) = cphase(control, target, lam)
+
+    /** Aplica `y` a `target` solo si `control` vale 1. */
+    fun cy(control: Int, target: Int) =
+        apply(GateKind.Y, listOf(target), controls = listOf(control))
+
+    /** Pone `target` en superposición solo si `control` vale 1. */
+    fun ch(control: Int, target: Int) =
+        apply(GateKind.H, listOf(target), controls = listOf(control))
+
+    /** Media inversión controlada: dos seguidas equivalen a una `cx`. */
+    fun csx(control: Int, target: Int) =
+        apply(GateKind.SX, listOf(target), controls = listOf(control))
+
+    /** Gira `target` alrededor de X solo si `control` vale 1. */
+    fun crx(control: Int, target: Int, theta: Double) =
+        apply(GateKind.RX, listOf(target), controls = listOf(control), angles = listOf(theta))
+
+    /** Gira `target` alrededor de Y solo si `control` vale 1. */
+    fun cry(control: Int, target: Int, theta: Double) =
+        apply(GateKind.RY, listOf(target), controls = listOf(control), angles = listOf(theta))
+
+    /** Gira `target` alrededor de Z solo si `control` vale 1. */
+    fun crz(control: Int, target: Int, theta: Double) =
+        apply(GateKind.RZ, listOf(target), controls = listOf(control), angles = listOf(theta))
+
+    /** Cambia el signo solo cuando los tres cúbits valen 1. */
+    fun ccz(c1: Int, c2: Int, target: Int) =
+        apply(GateKind.Z, listOf(target), controls = listOf(c1, c2))
+
+    /** Fredkin: intercambia `a` y `b` solo si `control` vale 1. */
+    fun cswap(control: Int, a: Int, b: Int) =
+        apply(GateKind.SWAP, listOf(a, b), controls = listOf(control))
+
+    /** Rotación conjunta YY: con `rxx` y `rzz` arma la interacción de Heisenberg. */
+    fun ryy(a: Int, b: Int, theta: Double) =
+        apply(GateKind.RYY, listOf(a, b), angles = listOf(theta))
+
+    /** Gira `b` alrededor de X en un sentido u otro según el valor de `a`. */
+    fun rzx(a: Int, b: Int, theta: Double) =
+        apply(GateKind.RZX, listOf(a, b), angles = listOf(theta))
+
+    /** Intercambia dos cúbits y suma una fase i cuando son distintos. */
+    fun iswap(a: Int, b: Int) = apply(GateKind.ISWAP, listOf(a, b))
+
+    /** Resonancia cruzada con eco: una `cx` salvo giros de un cúbit. */
+    fun ecr(a: Int, b: Int) = apply(GateKind.ECR, listOf(a, b))
+
+    /** Toffoli con fases relativas: usa menos compuertas de dos cúbits. */
+    fun rccx(c1: Int, c2: Int, target: Int) =
+        apply(GateKind.RCCX, listOf(target), controls = listOf(c1, c2))
+
+    /** La versión de `rccx` con tres controles. */
+    fun rc3x(c1: Int, c2: Int, c3: Int, target: Int) =
+        apply(GateKind.RC3X, listOf(target), controls = listOf(c1, c2, c3))
 
     fun controlled(
         kind: GateKind,
